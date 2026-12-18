@@ -1,0 +1,6 @@
+{
+  "name": "iShak Messenger",
+  "description": "Минималистичный мессенджер с личными чатами, группами, голосовыми сообщениями и обменом файлами.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

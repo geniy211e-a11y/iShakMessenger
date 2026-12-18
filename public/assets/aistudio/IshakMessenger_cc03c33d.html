@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iShak Messenger</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f6f6f7;
+      --surface-hover: #efefef;
+      --border: #e5e5e7;
+      --text: #111111;
+      --muted: #6e6e73;
+      --btn-bg: #0d0d0d;
+      --btn-text: #ffffff;
+      --btn-hover: #262626;
+      --msg-out: #0d0d0d;
+      --msg-out-text: #ffffff;
+      --msg-in: #f1f1f3;
+      --msg-in-text: #111111;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    .logo-mark {
+      display: inline-flex;
+      align-items: baseline;
+      font-family: "Brush Script MT", "Segoe Script", "Snell Roundhand", "Apple Chancery", cursive;
+      font-weight: 700;
+      color: #0d0d0d;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .logo-mark .i-wrap {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      width: 0.22em;
+      margin-right: 0.03em;
+    }
+
+    .logo-mark .i-dot {
+      width: 0.17em;
+      height: 0.17em;
+      border-radius: 50%;
+      background: #0d0d0d;
+      margin-bottom: 0.07em;
+    }
+
+    .logo-mark .i-stem {
+      width: 0.15em;
+      height: 0.62em;
+      border-radius: 999px;
+      background: #0d0d0d;
+      transform: rotate(6deg);
+    }
+
+    .logo-mark .shak-part {
+      letter-spacing: -0.01em;
+    }
+
+    .logo-mark .msgr-part {
+      margin-left: 0.24em;
+      font-size: 0.56em;
+      font-weight: 600;
+      opacity: 0.72;
+    }
+
+    .btn {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      border: 1px solid var(--btn-bg);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.14s var(--ease), background-color 0.2s var(--ease), opacity 0.2s var(--ease);
+    }
+
+    .btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface);
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    .input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+    }
+
+    .input:focus {
+      border-color: var(--text);
+    }
+
+    /* Auth Screen */
+    .auth-screen {
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: var(--bg);
+      animation: fadeIn 0.35s var(--ease);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 390px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 30px;
+      background: var(--bg);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+
+    .tab {
+      border: none;
+      background: transparent;
+      padding: 8px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+    }
+
+    .tab.active {
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .error-text {
+      color: #b91c1c;
+      font-size: 12px;
+      min-height: 18px;
+      margin-bottom: 8px;
+    }
+
+    /* Main Messenger Layout */
+    .app-shell {
+      display: none;
+      height: 100vh;
+      grid-template-columns: 315px 1fr;
+      animation: fadeIn 0.3s var(--ease);
+    }
+
+    .app-shell.active {
+      display: grid;
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      height: 100vh;
+    }
+
+    .sidebar-top {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .search-box {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .chat-item {
+      padding: 11px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: background-color 0.18s var(--ease);
+      margin-bottom: 2px;
+    }
+
+    .chat-item:hover {
+      background: var(--surface);
+    }
+
+    .chat-item.active {
+      background: var(--surface-hover);
+    }
+
+    .chat-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chat-name {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-time {
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .chat-preview {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sidebar-bottom {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .user-name {
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Chat Area */
+    .chat-main {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      background: var(--bg);
+    }
+
+    .chat-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 65px;
+    }
+
+    .chat-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-btn {
+      display: none;
+    }
+
+    .chat-header-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .messages-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      max-width: min(72%, 520px);
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      word-break: break-word;
+      animation: msgIn 0.24s var(--ease);
+    }
+
+    .msg.out {
+      align-self: flex-end;
+      background: var(--msg-out);
+      color: var(--msg-out-text);
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.in {
+      align-self: flex-start;
+      background: var(--msg-in);
+      color: var(--msg-in-text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-meta {
+      font-size: 10px;
+      opacity: 0.65;
+      margin-top: 4px;
+      text-align: right;
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 14px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .composer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      background: var(--bg);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.25);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      animation: fadeIn 0.18s var(--ease);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 360px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      animation: popIn 0.22s var(--ease);
+    }
+
+    .modal h3 {
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 760px) {
+      .app-shell.active {
+        grid-template-columns: 1fr;
+      }
+
+      .app-shell.chat-open .sidebar {
+        display: none;
+      }
+
+      .app-shell:not(.chat-open) .chat-main {
+        display: none;
+      }
+
+      .back-btn {
+        display: inline-flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Экран входа / регистрации -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="logo-mark" style="font-size: 40px; margin-bottom: 22px;" aria-label="iShak Messenger">
+        <span class="i-wrap">
+          <span class="i-dot"></span>
+          <span class="i-stem"></span>
+        </span>
+        <span class="shak-part">Shak</span>
+        <span class="msgr-part">Messenger</span>
+      </div>
+
+      <div class="tabs">
+        <button id="tabLogin" class="tab active" type="button">Вход</button>
+        <button id="tabRegister" class="tab" type="button">Регистрация</button>
+      </div>
+
+      <form id="authForm">
+        <div id="usernameField" class="field" style="display: none;">
+          <label for="usernameInput">Имя пользователя</label>
+          <input id="usernameInput" class="input" type="text" placeholder="Например, iShak" autocomplete="username" />
+        </div>
+
+        <div class="field">
+          <label for="emailInput">Email</label>
+          <input id="emailInput" class="input" type="email" placeholder="name@example.com" autocomplete="email" required />
+        </div>
+
+        <div class="field">
+          <label for="passwordInput">Пароль</label>
+          <input id="passwordInput" class="input" type="password" placeholder="Минимум 4 символа" autocomplete="current-password" required />
+        </div>
+
+        <div id="authError" class="error-text"></div>
+        <button id="authSubmit" class="btn" style="width: 100%;" type="submit">Войти</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Основной интерфейс -->
+  <div id="appShell" class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="logo-mark" style="font-size: 27px;" aria-label="iShak Messenger">
+          <span class="i-wrap">
+            <span class="i-dot"></span>
+            <span class="i-stem"></span>
+          </span>
+          <span class="shak-part">Shak</span>
+          <span class="msgr-part">Messenger</span>
+        </div>
+        <button id="newChatBtn" class="btn btn-sm" type="button">+ Чат</button>
+      </div>
+
+      <div class="search-box">
+        <input id="searchInput" class="input" type="search" placeholder="Поиск чатов..." />
+      </div>
+
+      <div id="chatList" class="chat-list"></div>
+
+      <div class="sidebar-bottom">
+        <div class="user-pill">
+          <div id="userAvatar" class="avatar">I</div>
+          <div id="currentUserName" class="user-name">Пользователь</div>
+        </div>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Выйти</button>
+      </div>
+    </aside>
+
+    <main class="chat-main">
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <button id="backBtn" class="btn btn-ghost btn-sm back-btn" type="button">Назад</button>
+          <div id="activeChatTitle" class="chat-header-title">Выберите чат</div>
+        </div>
+      </div>
+
+      <div id="messagesWrap" class="messages-wrap">
+        <div class="empty-state">Создайте чат или выберите существующий слева</div>
+      </div>
+
+      <form id="composerForm" class="composer">
+        <input id="messageInput" class="input" type="text" placeholder="Напишите сообщение..." autocomplete="off" disabled />
+        <button id="sendBtn" class="btn" type="submit" disabled>Отправить</button>
+      </form>
+    </main>
+  </div>
+
+  <!-- Модальное окно создания чата -->
+  <div id="newChatModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Новый чат</h3>
+      <form id="newChatForm">
+        <div class="field">
+          <label for="newChatName">Название чата</label>
+          <input id="newChatName" class="input" type="text" placeholder="Например, Команда или Заметки" required />
+        </div>
+        <div class="modal-actions">
+          <button id="cancelChatBtn" class="btn btn-ghost btn-sm" type="button">Отмена</button>
+          <button class="btn btn-sm" type="submit">Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      users: "ishak_msgr_users_v1",
+      session: "ishak_msgr_session_v1",
+      chats: "ishak_msgr_chats_v1"
+    };
+
+    let mode = "login";
+    let activeChatId = null;
+
+    const authScreen = document.getElementById("authScreen");
+    const appShell = document.getElementById("appShell");
+    const tabLogin = document.getElementById("tabLogin");
+    const tabRegister = document.getElementById("tabRegister");
+    const usernameField = document.getElementById("usernameField");
+    const usernameInput = document.getElementById("usernameInput");
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const authError = document.getElementById("authError");
+    const authSubmit = document.getElementById("authSubmit");
+    const authForm = document.getElementById("authForm");
+
+    const chatListEl = document.getElementById("chatList");
+    const searchInput = document.getElementById("searchInput");
+    const currentUserName = document.getElementById("currentUserName");
+    const userAvatar = document.getElementById("userAvatar");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const activeChatTitle = document.getElementById("activeChatTitle");
+    const messagesWrap = document.getElementById("messagesWrap");
+    const composerForm = document.getElementById("composerForm");
+    const messageInput = document.getElementById("messageInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const backBtn = document.getElementById("backBtn");
+
+    const newChatBtn = document.getElementById("newChatBtn");
+    const newChatModal = document.getElementById("newChatModal");
+    const newChatForm = document.getElementById("newChatForm");
+    const newChatName = document.getElementById("newChatName");
+    const cancelChatBtn = document.getElementById("cancelChatBtn");
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    function formatTime(ts) {
+      return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function ensureSeedChats(userId) {
+      const allChats = loadJSON(STORAGE_KEYS.chats, {});
+      if (!allChats[userId]) {
+        const now = Date.now();
+        allChats[userId] = [
+          {
+            id: "chat_" + now,
+            name: "Общий блокнот",
+            messages: [
+              {
+                id: "m_" + now,
+                sender: "Система",
+                text: "Добро пожаловать в iShak Messenger. Создайте новый чат кнопкой «+ Чат».",
+                time: now
+              }
+            ]
+          }
+        ];
+        saveJSON(STORAGE_KEYS.chats, allChats);
+      }
+      return allChats[userId];
+    }
+
+    function getUserChats() {
+      const session = loadJSON(STORAGE_KEYS.session, null);
+      if (!session) return [];
+      const allChats = loadJSON(STORAGE_KEYS.chats, {});
+      return allChats[session.id] || [];
+    }
+
+    function saveUserChats(chats) {
+      const session = loadJSON(STORAGE_KEYS.session, null);
+      if (!session) return;
+      const allChats = loadJSON(STORAGE_KEYS.chats, {});
+      allChats[session.id] = chats;
+      saveJSON(STORAGE_KEYS.chats, allChats);
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      authError.textContent = "";
+      if (mode === "login") {
+        tabLogin.classList.add("active");
+        tabRegister.classList.remove("active");
+        usernameField.style.display = "none";
+        authSubmit.textContent = "Войти";
+      } else {
+        tabRegister.classList.add("active");
+        tabLogin.classList.remove("active");
+        usernameField.style.display = "block";
+        authSubmit.textContent = "Создать аккаунт";
+      }
+    }
+
+    tabLogin.addEventListener("click", () => setMode("login"));
+    tabRegister.addEventListener("click", () => setMode("register"));
+
+    authForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      authError.textContent = "";
+
+      const email = emailInput.value.trim().toLowerCase();
+      const password = passwordInput.value;
+      const username = usernameInput.value.trim();
+
+      if (password.length < 4) {
+        authError.textContent = "Пароль должен быть не короче 4 символов";
+        return;
+      }
+
+      const users = loadJSON(STORAGE_KEYS.users, []);
+
+      if (mode === "register") {
+        if (!username) {
+          authError.textContent = "Введите имя пользователя";
+          return;
+        }
+        if (users.some((u) => u.email === email)) {
+          authError.textContent = "Аккаунт с таким email уже существует";
+          return;
+        }
+        const newUser = {
+          id: "u_" + Date.now(),
+          username,
+          email,
+          password
+        };
+        users.push(newUser);
+        saveJSON(STORAGE_KEYS.users, users);
+        ensureSeedChats(newUser.id);
+        saveJSON(STORAGE_KEYS.session, { id: newUser.id, username: newUser.username, email: newUser.email });
+        showApp();
+      } else {
+        const found = users.find((u) => u.email === email && u.password === password);
+        if (!found) {
+          authError.textContent = "Неверный email или пароль";
+          return;
+        }
+        ensureSeedChats(found.id);
+        saveJSON(STORAGE_KEYS.session, { id: found.id, username: found.username, email: found.email });
+        showApp();
+      }
+    });
+
+    function showApp() {
+      const session = loadJSON(STORAGE_KEYS.session, null);
+      if (!session) return;
+
+      authScreen.style.display = "none";
+      appShell.classList.add("active");
+
+      const displayName = session.username || session.email;
+      currentUserName.textContent = displayName;
+      userAvatar.textContent = displayName.slice(0, 1).toUpperCase();
+
+      const chats = ensureSeedChats(session.id);
+      activeChatId = chats[0]?.id || null;
+      renderChats();
+      renderMessages();
+    }
+
+    logoutBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEYS.session);
+      activeChatId = null;
+      appShell.classList.remove("active", "chat-open");
+      authScreen.style.display = "flex";
+      authForm.reset();
+      authError.textContent = "";
+    });
+
+    function renderChats() {
+      const query = searchInput.value.trim().toLowerCase();
+      const chats = getUserChats().filter((c) => c.name.toLowerCase().includes(query));
+
+      if (!chats.length) {
+        chatListEl.innerHTML = `<div class="empty-state">Чатов пока нет</div>`;
+        return;
+      }
+
+      chatListEl.innerHTML = chats
+        .map((chat) => {
+          const last = chat.messages[chat.messages.length - 1];
+          const isActive = chat.id === activeChatId;
+          return `
+            <div class="chat-item ${isActive ? "active" : ""}" data-id="${chat.id}">
+              <div class="chat-item-top">
+                <div class="chat-name">${escapeHTML(chat.name)}</div>
+                <div class="chat-time">${last ? formatTime(last.time) : ""}</div>
+              </div>
+              <div class="chat-preview">${last ? escapeHTML(last.text) : "Сообщений пока нет"}</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      chatListEl.querySelectorAll(".chat-item").forEach((el) => {
+        el.addEventListener("click", () => {
+          activeChatId = el.dataset.id;
+          renderChats();
+          renderMessages();
+          appShell.classList.add("chat-open");
+        });
+      });
+    }
+
+    function renderMessages() {
+      const chats = getUserChats();
+      const chat = chats.find((c) => c.id === activeChatId);
+      const session = loadJSON(STORAGE_KEYS.session, null);
+
+      if (!chat) {
+        activeChatTitle.textContent = "Выберите чат";
+        messageInput.disabled = true;
+        sendBtn.disabled = true;
+        messagesWrap.innerHTML = `<div class="empty-state">Создайте чат или выберите существующий слева</div>`;
+        return;
+      }
+
+      activeChatTitle.textContent = chat.name;
+      messageInput.disabled = false;
+      sendBtn.disabled = false;
+
+      if (!chat.messages.length) {
+        messagesWrap.innerHTML = `<div class="empty-state">Напишите первое сообщение в «${escapeHTML(chat.name)}»</div>`;
+        return;
+      }
+
+      messagesWrap.innerHTML = chat.messages
+        .map((m) => {
+          const isOut = session && m.sender === (session.username || session.email);
+          return `
+            <div class="msg ${isOut ? "out" : "in"}">
+              <div>${escapeHTML(m.text)}</div>
+              <div class="msg-meta">${formatTime(m.time)}</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      messagesWrap.scrollTop = messagesWrap.scrollHeight;
+    }
+
+    composerForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = messageInput.value.trim();
+      if (!text || !activeChatId) return;
+
+      const session = loadJSON(STORAGE_KEYS.session, null);
+      if (!session) return;
+
+      const chats = getUserChats();
+      const chat = chats.find((c) => c.id === activeChatId);
+      if (!chat) return;
+
+      chat.messages.push({
+        id: "m_" + Date.now(),
+        sender: session.username || session.email,
+        text,
+        time: Date.now()
+      });
+
+      saveUserChats(chats);
+      messageInput.value = "";
+      renderChats();
+      renderMessages();
+    });
+
+    searchInput.addEventListener("input", renderChats);
+
+    backBtn.addEventListener("click", () => {
+      appShell.classList.remove("chat-open");
+    });
+
+    newChatBtn.addEventListener("click", () => {
+      newChatModal.classList.add("open");
+      newChatName.value = "";
+      newChatName.focus();
+    });
+
+    cancelChatBtn.addEventListener("click", () => {
+      newChatModal.classList.remove("open");
+    });
+
+    newChatModal.addEventListener("click", (e) => {
+      if (e.target === newChatModal) newChatModal.classList.remove("open");
+    });
+
+    newChatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = newChatName.value.trim();
+      if (!name) return;
+
+      const chats = getUserChats();
+      const created = {
+        id: "chat_" + Date.now(),
+        name,
+        messages: []
+      };
+      chats.unshift(created);
+      saveUserChats(chats);
+      activeChatId = created.id;
+      newChatModal.classList.remove("open");
+      renderChats();
+      renderMessages();
+      appShell.classList.add("chat-open");
+    });
+
+    if (loadJSON(STORAGE_KEYS.session, null)) {
+      showApp();
+    }
+  </script>
+</body>
+</html>
